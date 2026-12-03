@@ -1,0 +1,35 @@
+# Build output
+build/
+tmp/
+temp/
+sstate-cache/
+downloads/
+
+# Generated packages and images
+*.rpm
+*.deb
+*.ipk
+*.wic
+*.ext4
+*.rootfs
+*.tar.bz2
+*.tar.gz
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Exclude non-QEMU configuration
+recipes-kernel/linux/linux-raspberrypi_%.bbappend
+
+# Unused template recipe
+recipes-example/
