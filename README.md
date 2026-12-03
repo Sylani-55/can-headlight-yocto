@@ -1,89 +1,158 @@
-# CAN Headlight Control – Yocto Layer
+# 🚘 CAN Headlight Control | Embedded Linux & Yocto
 
-A beginner-friendly embedded Linux project demonstrating CAN-based headlight control using C++ applications and the Yocto Project.
+<p align="center">
+  <img src="assets/can-headlight-banner.png" alt="CAN Headlight Control - Automotive Embedded Systems" width="100%">
+</p>
 
-## 1. Project Overview
+<p align="center">
+  <strong>A C++ based CAN communication project demonstrating automotive headlight control using Linux SocketCAN and the Yocto Project.</strong>
+</p>
 
-This project implements a simple CAN-based headlight control system.
+<p align="center">
+  <img src="https://img.shields.io/badge/Language-C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" />
+  <img src="https://img.shields.io/badge/Platform-Embedded%20Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" />
+  <img src="https://img.shields.io/badge/Build-Yocto%20%7C%20BitBake-orange?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Virtualization-QEMU-0078D4?style=for-the-badge" />
+</p>
 
-A CAN controller sends commands to a Headlight ECU. The ECU receives CAN messages and changes the headlight state based on the received command.
+---
 
-The custom Yocto layer packages both C++ applications into an embedded Linux image.
+## ⚙️ 1. Project Overview
 
-## 2. Architecture
+This project implements a simple CAN-based automotive headlight control system using two C++ applications:
 
-```text
-CAN Controller
-      |
-      | CAN message (ID: 0x100)
-      |
-      v
-Headlight ECU
-      |
-      v
-Headlight ON / OFF
+- **CAN Controller:** Sends commands over a CAN interface.
+- **Headlight ECU:** Receives CAN messages and changes the headlight state based on the received command.
+
+The applications are packaged into an embedded Linux image using custom Yocto BitBake recipes.
+
+The goal is to understand how embedded C++ applications, Linux CAN communication, kernel configuration and Yocto image generation work together in an automotive-oriented development workflow.
+
+## 🏗️ 2. System Architecture
+
+```mermaid
+flowchart TD
+    A["CAN Controller<br/>C++ Application"] -->|"CAN Message<br/>ID: 0x100"| B["Linux SocketCAN<br/>vcan0"]
+    B --> C["Headlight ECU<br/>C++ Application"]
+    C --> D{"Received Command"}
+    D -->|"0x01"| E["Headlight ON"]
+    D -->|"0x00"| F["Headlight OFF"]
 ```
 
-### CAN Message Format
+### CAN Message Specification
 
 | Parameter | Value |
-|---|---|
-| CAN Interface | vcan0 |
-| CAN ID | 0x100 |
-| Command 0x01 | Headlight ON |
-| Command 0x00 | Headlight OFF |
+|:---|:---|
+| Communication Protocol | CAN |
+| Linux Interface | `vcan0` |
+| CAN Identifier | `0x100` |
+| Command `0x01` | Headlight ON |
+| Command `0x00` | Headlight OFF |
+| Example Unknown Command | `0x05` |
 
-## 3. Technologies Used
+## 🧰 3. Technologies & Tools
 
-- C++ – CAN controller and ECU applications
-- Linux SocketCAN – CAN communication
-- Yocto Project / Poky – Embedded Linux image creation
-- BitBake – Application recipes and build automation
-- QEMU – Virtual machine testing
-- Linux kernel configuration fragment – CAN support configuration
+| Technology | Purpose |
+|:---|:---|
+| C++ | CAN Controller and Headlight ECU |
+| Linux SocketCAN | CAN communication |
+| Virtual CAN (`vcan`) | CAN testing without physical CAN hardware |
+| Yocto Project / Poky | Embedded Linux image generation |
+| BitBake | Application packaging and build automation |
+| Linux Kernel Configuration | CAN kernel options |
+| Docker | Application containerization and communication testing |
+| QEMU | Virtual embedded Linux testing |
 
-## 4. Yocto Layer Structure
+## 📁 4. Repository Structure
 
 ```text
 meta-can-headlight/
+│
+├── .gitignore
+├── COPYING.MIT
+├── README.md
+│
 ├── conf/
 │   └── layer.conf
+│
 ├── recipes-apps/
 │   ├── can-controller/
 │   │   ├── files/
 │   │   │   └── can_controller.cpp
 │   │   └── can-controller_1.0.bb
+│   │
 │   └── headlight-ecu/
 │       ├── files/
 │       │   └── headlight_ecu.cpp
 │       └── headlight-ecu_1.0.bb
-├── recipes-kernel/
-│   └── linux/
-│       ├── files/
-│       │   └── can.cfg
-│       └── linux-yocto_%.bbappend
-├── COPYING.MIT
-└── README
+│
+└── recipes-kernel/
+    └── linux/
+        ├── files/
+        │   └── can.cfg
+        └── linux-yocto_%.bbappend
 ```
 
-## 5. Building the Image
+## 🔧 5. Yocto Integration
 
-The layer is intended for the Yocto Scarthgap release.
+A custom Yocto layer named `meta-can-headlight` is used to package the two C++ applications.
+
+### Application Recipes
+
+Two BitBake recipes are included:
+
+- `headlight-ecu_1.0.bb`
+- `can-controller_1.0.bb`
+
+Each recipe:
+1. Fetches its corresponding C++ source file from the layer.
+2. Compiles the application using the Yocto cross-compiler.
+3. Installs the resulting executable into `/usr/bin`.
+
+### Kernel Configuration
+
+The layer includes a CAN configuration fragment:
+
+`recipes-kernel/linux/files/can.cfg`
+
+```text
+CONFIG_CAN=y
+CONFIG_CAN_RAW=y
+CONFIG_CAN_DEV=y
+CONFIG_CAN_VCAN=y
+```
+
+The `linux-yocto_%.bbappend` recipe adds this configuration fragment to the Linux kernel build.
+
+## 🚀 6. Build Instructions
+
+**Yocto configuration:** Scarthgap  
+**Target machine:** QEMU x86-64 (`qemux86-64`)  
+**Image:** `core-image-minimal`
+
+### Step 1: Initialize the Yocto environment
 
 From the Yocto workspace:
 
 ```bash
 cd ~/YoctoPractice
+
 source poky/oe-init-build-env build
 ```
 
-Add the custom layer:
+### Step 2: Add the custom layer
 
 ```bash
 bitbake-layers add-layer ../meta-can-headlight
 ```
 
-Configure `build/conf/local.conf` for QEMU:
+### Step 3: Configure the build
+
+Edit:
+
+`build/conf/local.conf`
+
+Set the target machine and install the applications:
 
 ```conf
 MACHINE = "qemux86-64"
@@ -92,50 +161,78 @@ DISTRO ?= "poky"
 IMAGE_INSTALL:append = " headlight-ecu can-controller iproute2"
 ```
 
-Build the image:
+### Step 4: Build the image
 
 ```bash
 bitbake core-image-minimal
 ```
 
-Launch the QEMU image:
+### Step 5: Launch using QEMU
 
 ```bash
 runqemu qemux86-64
 ```
 
-The required BSP and layer dependencies must be available in the Yocto workspace.
+The generated image is intended to run in a virtual QEMU x86-64 environment.
 
-## 6. Testing and Validation
+## 🧪 7. Testing & Validation
 
-The project development included:
+The following development activities have been performed:
 
-- Native C++ CAN application testing using a virtual CAN interface.
-- Sending and receiving CAN messages between the controller and ECU.
-- Docker-based application packaging and communication testing.
-- Yocto image generation for the QEMU x86-64 target.
-- QEMU testing of the generated embedded Linux image.
+| Test / Activity | Status |
+|:---|:---|
+| Native C++ CAN application testing | Completed |
+| Virtual CAN (`vcan0`) communication | Completed |
+| CAN Controller and ECU ON/OFF testing | Completed |
+| Docker application packaging | Completed |
+| Docker container CAN communication | Completed |
+| Yocto image generation for QEMU x86-64 | Completed |
+| QEMU image testing | Completed |
+| CAN runtime validation inside QEMU | Future work |
+| NXP GoldBox2 hardware validation | Not yet performed |
+| Physical CAN hardware validation | Not yet performed |
 
-The QEMU target is x86-64. Physical automotive hardware validation on an NXP GoldBox2 or Raspberry Pi is not claimed.
+**Validation scope:** The Yocto image was built for QEMU x86-64 and tested in the virtual environment. Native virtual CAN and Docker communication tests were performed separately. Successful CAN runtime communication inside QEMU is not yet claimed.
 
-## 7. Future Improvements
+## 🔭 8. Future Improvements
 
 - Validate CAN communication inside the QEMU environment.
-- Integrate and validate the application on NXP GoldBox2.
+- Integrate the application with NXP GoldBox2.
 - Explore SOAFEE-compatible application deployment.
-- Improve application startup and service management.
+- Investigate Embedded Linux and Yocto integration with automotive middleware.
+- Implement application startup and service management.
+- Extend the project towards physical CAN hardware testing.
 
-## 8. Project Goal
+## 🎯 9. Project Objective
 
-The goal is to understand how embedded C++ applications, Linux CAN communication, Yocto recipes, and embedded Linux images fit together in an automotive-oriented development workflow.
+The objective is to gain practical experience in:
 
-## 9. Author
+- Embedded C++ application development.
+- Linux SocketCAN communication.
+- Yocto custom layer development.
+- BitBake application recipes.
+- Linux kernel configuration.
+- Containerized application deployment.
+- QEMU-based embedded Linux testing.
+
+## 👨‍💻 10. Author
 
 **Syed Mohammed Sylani**
 
-Electrical and Electronics Engineering graduate, interested in Embedded Software Engineering, C++, Linux, and Automotive Software Development.
+Electrical and Electronics Engineering graduate interested in Embedded Software Engineering, Automotive Software and Linux-based systems.
 
-Currently exploring embedded Linux development, Yocto, CAN communication, and SOAFEE architecture.
+Currently exploring Embedded C++, Linux, Yocto, CAN communication and SOAFEE architecture.
 
-- **GitHub:** [Sylani-55](https://github.com/Sylani-55)
-- **Focus Areas:** Embedded C++, Linux, Yocto, Automotive Software
+<p>
+  <a href="https://github.com/Sylani-55">
+    <img src="https://img.shields.io/badge/GitHub-Sylani--55-181717?style=for-the-badge&logo=github" />
+  </a>
+</p>
+
+**Areas of Interest:** Embedded C++ | Linux | Yocto | Automotive Software | SOAFEE
+
+---
+
+<p align="center">
+  <strong>Built to learn. Engineered to understand. Driven by embedded systems.</strong>
+</p>
